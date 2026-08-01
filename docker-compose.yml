@@ -1,0 +1,24 @@
+# Preferred runtime: run the bot on the host (`npm start`) so the Cursor
+# local SDK can use the host Cursor agent runtime. Docker is best-effort:
+# bind-mount workspaces and expect Cursor tooling on the host (or accept
+# limited/non-functional local agents inside a clean container).
+
+services:
+  bot:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      CONFIG_PATH: /app/config.yaml
+    volumes:
+      # App config (copy from config.example.yaml)
+      - ./config.yaml:/app/config.yaml:ro
+      # Persistent sessions + access.log
+      - ./data:/app/data
+      # Host workspaces — adjust aliases/paths to match config.yaml.
+      # Example: mount a parent projects dir and point workspace paths inside it.
+      - ${HOST_WORKSPACES_DIR:-${HOME}/Projects}:/workspaces:rw
+    # Long polling does not require host networking.
+    # Uncomment if you need host Cursor sockets / same network namespace:
+    # network_mode: host
